@@ -16,10 +16,13 @@ function render() {
   const platform = $("platform")?.value || "gsc";
   $("operator").textContent = platform === "gsc"
     ? (exclude ? "Doesn't match regex" : "Matches regex")
-    : (exclude ? "Exclude matching values (if available)" : "Include matching values") + (platform === "ga4-full" ? " · full regex" : " · partial regex");
+    : (exclude ? "Select the inverse " : "Select the matching ") + (platform === "ga4-full" ? "full-regex" : "partial-regex") + " operator, if offered." + (exclude ? " Otherwise exclusion is unsupported here." : "");
   if ($("platform-guide")) $("platform-guide").textContent = platform === "gsc"
     ? "In GSC: Performance → Add filter → Queries or Pages → Custom (regex)."
-    : "In GA4 reporting or Explorations: select the dimension and the corresponding full or partial regex operator, where available. Do not use this output in browser-side event creation or modification rules.";
+    : (platform === "ga4-full"
+      ? "In GA4 Explorations: choose a dimension filter with full regex. In GA4 reporting filters (Add filter), use full regex only if offered."
+      : "In GA4 reporting filters, use partial regex only if an explicit partial-regex operator is offered; ordinary contains is not regex. For Explorations with full regex, switch to the full profile.")
+      + " Do not use ordinary report Search, non-regex comparison controls, audiences or browser-side event creation/modification. Paste only into a supported regex operator.";
   let result, pattern;
   try {
     ({ result, pattern } = buildPlatformPattern($("terms").value, mode, sensitive, platform));

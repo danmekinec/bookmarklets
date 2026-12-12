@@ -34,9 +34,18 @@ Reference: [Google Search Console Performance report documentation](https://supp
 
 ### Google Analytics 4 regex filters (standalone preview)
 
-The standalone interface in `index.html` now supports GA4 reporting filters, with explicit full-match and partial-match operator profiles. GA4 defaults to case-sensitive full matching; select the partial profile only if your report offers a partial-regex operator. Use literal dimension values such as page paths, event names, campaign names or traffic sources. The copyable output adds fixed wildcard wrappers for GA4 full-match contains/prefix/suffix modes; the local preview continues to use the bounded literal-only matcher. Exclusion is an operator choice, not a negative lookahead. The application limit is not an official GA4 interface limit. Do not paste these patterns into browser-side event creation or modification rules.
+The standalone interface in `index.html` supports GA4 reporting regex with full- and partial-operator profiles. GA4 regex defaults to full matching and case sensitivity. Use literal dimension values such as page paths, event names, campaign names or traffic sources.
 
-References: [Google Analytics regex](https://support.google.com/analytics/answer/1034324), [GA4 Data API filter types](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/FilterExpression). The dedicated personal-site page is planned, not deployed.
+- Explorations: choose a dimension filter with full regex. The contains/prefix/suffix modes add fixed output-only wildcard wrappers; exact mode does not.
+- Report Add filter controls: use the profile that matches the actual regex operator offered. Select partial only for an explicit partial-regex operator. Ordinary report table Search is literal case-insensitive contains; report comparisons document exact/contains operators, not general regex support. Do not paste expressions into non-regex controls.
+- Exclusion: select the corresponding inverse regex operator if offered; otherwise exclusion is unsupported in that interface. Local excluded rows are illustrative, not evidence of live exclusion support.
+- Data API consumers: choose FULL_REGEXP or PARTIAL_REGEXP, set caseSensitive consistently with the chosen flag, and wrap the filter in notExpression for exclusion. The generator does not call the API.
+
+The preview compiles only the bounded literal matcher. The complete generated expression is bounded to 4,096 UTF-16 code units before construction, including flags, anchors, alternation and fixed wrappers. This is an application limit, not a documented universal GA4 reporting limit. Audience conditions and browser-side event creation/modification are outside scope.
+
+Both exported helpers reject oversized expressions before construction. Omitted match mode is contains; omitted case sensitivity is insensitive for GSC and sensitive for GA4. Invalid modes, platforms and non-boolean case settings are rejected. The preview derives case sensitivity from its validated descriptor and rejects a conflicting explicit setting.
+
+References: [Google Analytics regex](https://support.google.com/analytics/answer/1034324), [Reports vs Explorations](https://support.google.com/analytics/answer/9371379), [Comparisons](https://support.google.com/analytics/answer/9269518), [GA4 Data API filter types](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/FilterExpression). The dedicated personal-site page is planned, not deployed.
 
 ## SEO bookmarklets
 

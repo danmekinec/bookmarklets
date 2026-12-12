@@ -11,7 +11,7 @@ function runSecurityTests(){
  eq(buildPattern("a\nb","prefix").pattern,"(?i)^(a|b)");
  eq(buildPattern("a\nb","suffix").pattern,"(?i)(a|b)$");
  eq(buildPattern(" \n").pattern,"");
- eq(buildPattern("x".repeat(4096)).pattern.length,4102);
+ rejects(()=>buildPattern("x".repeat(4096)),"Expression exceeds");
  eq(buildPattern("a\tb").warning.length>0,true);
  eq(buildPattern("a\u200bb").warning.length>0,true);
  eq(buildPattern("普通话").warning,"");
@@ -25,7 +25,7 @@ function runSecurityTests(){
  rejects(()=>previewMatches(buildPattern("a"),"a".repeat(LIMITS.sampleChars+1)),"exceeds");
  rejects(()=>previewMatches(buildPattern("a"),"a\n".repeat(LIMITS.previewRows+1)),"reduce");
  rejects(()=>previewMatches(buildPattern("a".repeat(4000)),"b".repeat(3000)),"reduce");
- rejects(()=>previewMatches(buildPattern("a".repeat(4096)),"a"),"expression exceeds");
+ rejects(()=>previewMatches({terms:["a".repeat(4096)],mode:"contains",body:"("+"a".repeat(4096)+")",pattern:"(?i)("+"a".repeat(4096)+")"},"a"),"expression exceeds");
  rejects(()=>previewMatches(buildPattern("a"),"a\u0000"),"control");
  eq(previewMatches(buildPattern("a"),"a\nb").map(r=>r.match),[true,false]);
 
@@ -61,9 +61,13 @@ function runSecurityTests(){
  rejects(()=>previewMatches({terms:[" a "],mode:"contains",body:"( a )",pattern:"(?i)( a )"},"a"),"invalid pattern descriptor");
  rejects(()=>previewMatches({terms:["a\0b"],mode:"contains",body:"(a\0b)",pattern:"(?i)(a\0b)"},"a"),"control");
  rejects(()=>previewMatches({terms:["a"],mode:"contains",body:"(a)",pattern:"(?i)(a+)"},"a"),"invalid pattern descriptor");
- eq(buildPattern("x".repeat(LIMITS.termChars)).terms[0].length,LIMITS.termChars);
+ rejects(()=>buildPattern("x".repeat(LIMITS.termChars)),"Expression exceeds");
+ eq(buildPattern("x"+" ".repeat(LIMITS.termChars-1)).terms[0],"x");
  eq(previewMatches(buildPattern("x".repeat(4090)),"x".repeat(2000)).map(r=>r.match),[false]);
- rejects(()=>previewMatches(buildPattern("x".repeat(4091)),"x"),"expression exceeds");
+ rejects(()=>buildPattern("x".repeat(4091)),"Expression exceeds");
+ rejects(()=>previewMatches({terms:["x".repeat(4091)],mode:"contains",body:"(x)",pattern:"(?i)(x)"},"x"),"Expression exceeds");
+ const wrapped=require("../regex-generator.js").buildPlatformPattern("x","contains",true,"ga4-full");
+ rejects(()=>previewMatches({...wrapped.result,pattern:wrapped.pattern},"x"),"invalid pattern descriptor");
  eq(previewMatches(buildPattern("x".repeat(4090))," \n  ").length,0);
  eq(previewMatches(buildPattern("x"),"a".repeat(LIMITS.sampleChars)).length,1);
  eq(previewMatches(buildPattern("x"),Array(LIMITS.previewRows).fill("x").join("\n")).length,LIMITS.previewRows);

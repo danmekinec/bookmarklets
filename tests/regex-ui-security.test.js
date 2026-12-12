@@ -3,6 +3,8 @@ const { join } = require("node:path");
 const { runInNewContext } = require("node:vm");
 const core = readFileSync(join(__dirname, "../regex-generator.js"), "utf8");
 const ui = readFileSync(join(__dirname, "../regex-ui.js"), "utf8");
+const html = readFileSync(join(__dirname, "../index.html"), "utf8");
+const policy = readFileSync(join(__dirname, "../SECURITY.md"), "utf8");
 async function testUi(runScripts){
   let assertions=0;
   function eq(a,b){if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(JSON.stringify({actual:a,expected:b}));assertions++;}
@@ -30,6 +32,8 @@ async function testUi(runScripts){
   const input=(id,value)=>{nodes[id].value=value;nodes[id].handlers.input();};
   const flush=()=>{const fns=[...timers.values()];timers.clear();for(const fn of fns)fn();};
   eq(nodes.copy.disabled,true);
+  for(const phrase of ["case-insensitive literal contains","comparisons document exact/contains","FULL_REGEXP","PARTIAL_REGEXP","caseSensitive","notExpression","not proof"]) eq(html.includes(phrase),true);
+  for(const phrase of ["live GA4 Explorations/reporting filters","inverse exclusion operators","case-sensitivity settings","expression length acceptance","Audience conditions"]) eq(policy.includes(phrase),true);
   input("terms","<img src=x onerror=alert(1)>");input("samples","<img src=x onerror=alert(1)>\nother");flush();
   eq(nodes.results.children[0].textContent,"Included: <img src=x onerror=alert(1)>");
   eq(nodes.results.children[1].textContent,"Excluded: other");
@@ -102,6 +106,35 @@ async function testUi(runScripts){
   nodes.platform.value="ga4-full";nodes.platform.handlers.change();flush();
   input("mode","contains");input("terms","x".repeat(4080));flush();
   eq(nodes.copy.disabled,true);eq(nodes.output.value,"");
+  eq(nodes.limit.textContent.includes("Expression exceeds"),true);
+  // Platform switching invalidates pending clipboard callbacks immediately.
+  input("terms","x");flush();
+  let rejectSwitch;
+  pending={promise:new Promise((res,rej)=>{rejectSwitch=rej;})};
+  nodes.output.focused=false;nodes.output.selected=false;
+  const switchCopy=nodes.copy.handlers.click();
+  nodes.platform.value="ga4-partial";nodes.platform.handlers.change();
+  eq(nodes.output.value,"");eq(nodes.copy.disabled,true);
+  rejectSwitch(new Error("Stale platform"));await switchCopy;
+  eq(nodes.status.textContent,"");eq(nodes.output.focused,false);flush();pending=null;
+  eq(nodes["platform-guide"].textContent.includes("explicit partial-regex"),true);
+  nodes.exclude.checked=true;nodes.exclude.handlers.input();flush();
+  eq(nodes.operator.textContent.includes("inverse partial-regex"),true);
+  eq(nodes.operator.textContent.includes("exclusion is unsupported"),true);
+  nodes.platform.value="ga4-full";nodes.platform.handlers.change();flush();
+  eq(nodes["platform-guide"].textContent.includes("Explorations"),true);
+  eq(nodes.operator.textContent.includes("inverse full-regex"),true);
+  for(const platform of ["gsc","ga4-full","ga4-partial"]){
+    nodes.platform.value=platform;nodes.platform.handlers.change();
+    for(const mode of ["contains","exact","prefix","suffix"]){
+      input("mode",mode);
+      const overhead=(platform==="gsc"?4:5)+2+(platform==="ga4-full"?2+(mode==="contains"?14:mode==="exact"?0:7):mode==="exact"?2:mode==="contains"?0:1);
+      for(const size of [4095,4096,4097]){
+        input("terms","x".repeat(size-overhead));flush();
+        eq(nodes.copy.disabled,size>4096);eq(nodes.output.value.length,size>4096?0:size);
+      }
+    }
+  }
   return assertions;
 }
 testUi(context => runInNewContext(core + "\n" + ui, context)).then(n => console.log(n + " simulated UI assertions passed")).catch(error => { console.error(error); process.exitCode = 1; });
