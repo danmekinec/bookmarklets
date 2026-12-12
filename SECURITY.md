@@ -60,7 +60,7 @@ Every new or modified tool MUST add or update an entry in this table before revi
 The repository owner MUST configure the following branch protection rules for `main` in GitHub Settings (not modified automatically by PRs):
 
 - Require a pull request before merging (block direct pushes to `main`).
-- Require at least 1 independent approving review, and enable **Dismiss stale pull request approvals when new commits are pushed**.
+- Require at least 1 independent approving review when an eligible independent reviewer is available, and enable **Dismiss stale pull request approvals when new commits are pushed** when formal approvals are required. For a solo maintainer without an eligible independent reviewer, the formal GitHub approval requirement may remain disabled; the independent security review remains a mandatory manual merge gate. Before merging, the maintainer MUST record independent review findings against the exact PR head, resolve all blocking findings, and verify that mandatory CI checks pass at that head. An AI review comment is evidence for this manual gate, not a formal GitHub approval. Any subsequent substantive change requires renewed review; documentation-only changes require verification of the delta and passing CI. This exception does not permit bypassing required status checks.
 - Require status checks to pass before merging: select **`Security & Regression Tests`** (job `test` from `.github/workflows/ci.yml`) and require branches to be up to date before merging.
 - Restrict force pushes and branch deletions on `main`.
 
@@ -75,6 +75,7 @@ Releases and merges are **fail-closed**: missing checks, unreviewed diffs, or un
 - [ ] All committed Node.js test suites pass with exit code `0` locally and in GitHub Actions CI (`Security & Regression Tests`).
 - [ ] Regression tests cover input/output/workload bounds, literal-only preview contract, Unicode handling (both inputs), XSS resistance, and async/clipboard concurrency.
 - [ ] Real browser smoke verification completed (or exact scope limitations explicitly documented).
+- [ ] Independent security review findings recorded against the exact PR head, all blocking findings resolved, and formal approval obtained when an eligible independent reviewer is available; otherwise the documented solo-maintainer manual gate is satisfied.
 
 ### Release checklist (personal-site production integration PR)
 
