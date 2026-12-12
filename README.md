@@ -1,38 +1,63 @@
-# SEO Browser Tools
+# SEO Tools
 
-Small, open-source browser bookmarklets and standalone tools for SEO and web workflows. No external runtime dependencies.
+Free, open-source SEO tools for everyday search analysis, technical SEO and browser-based workflows. Built and maintained by [Dan Mekinec](https://dan-mekinec.com/).
 
-**[Browse free SEO tools at dan-mekinec.com](https://dan-mekinec.com/tools/)**
+**[Explore the free SEO tools →](https://dan-mekinec.com/tools/)**
 
-This repository is the public source code and testing ground for the tools published on Dan Mekinec's personal website. The website integrates reviewed, version-pinned copies of the tool scripts.
+No sign-up, API keys, paid subscriptions or external runtime dependencies.
 
-## Google Search Console — Regex generator
+## Available tools
 
-**[Use the Google Search Console regex generator](https://dan-mekinec.com/tools/gsc-regex-generator/)**
+### Google Search Console regex generator
 
-Paste one keyword or URL per line, choose contains/exact/prefix/suffix matching, and copy the generated expression into GSC's Custom (regex) filter.
+**[Open the regex generator](https://dan-mekinec.com/tools/gsc-regex-generator/)**
 
-- Literal input is escaped, trimmed and deduplicated.
-- Case-insensitive and case-sensitive RE2 patterns are supported.
-- For non-branded filtering, select the exclusion option and use GSC's **Doesn't match regex** operator; no unsupported negative lookahead is generated.
-- Sample matching is a JavaScript approximation, not an actual RE2 engine. Verify results in GSC, especially for Unicode case folding.
-- A warning appears above the commonly reported 4,096-character limit; the counter measures UTF-16 code units, not an independently verified GSC limit metric.
-- Input stays in the browser; the tool has no telemetry, storage or outbound data requests.
+Convert keyword or URL lists into regular expressions for Google Search Console's Performance report.
 
-Reference: [Google Search Console advanced filtering](https://support.google.com/webmasters/answer/17011165).
+- Segment branded and non-branded search queries.
+- Filter groups of landing pages or keyword variants.
+- Choose contains, exact, prefix or suffix matching, with optional case sensitivity.
+- Automatically escape special characters and remove duplicates.
+- Preview sample matches and copy the generated RE2 expression.
 
-### Development
+For non-branded analysis, use the generated brand expression with GSC's **Doesn't match regex** operator. The sample preview uses JavaScript rather than RE2, so verify matches in Search Console, particularly for Unicode case folding. A length warning appears above the commonly reported 4,096-character limit; the counter measures UTF-16 code units.
 
-Run `node tests/regex-generator.test.js` from the repository root. No package installation is required. For manual QA, open `index.html` from a local checkout and test each match mode, case sensitivity, exclusion, clipboard and mobile layout. The standalone HTML page is retained for local development; GitHub Pages hosting is not required. Website releases are managed separately through the personal website's version-pinned integration.
+Reference: [Google Search Console Performance report documentation](https://support.google.com/webmasters/answer/17011165).
 
+## SEO bookmarklets
 
-## Google Search Console — Current page
+### GSC Current Page
 
-Opens the current URL you're viewing in the Google Search Console Performance report for the current domain.
+Open the current page directly in the Google Search Console Performance report for its domain.
 
-### Install
+1. Create a new browser bookmark named `GSC Current Page`.
+2. Paste the code from [gsc-current-page.js](./gsc-current-page.js) into the bookmark's URL field.
+3. Save the bookmark and click it while viewing a page from a domain you can access in Search Console.
 
-1. Create a new bookmark in your browser.
-2. Give it a name such as `GSC Current Page`.
-3. Paste the code from [`gsc-current-page.js`](./gsc-current-page.js) into the bookmark URL field, then save the bookmark.
-4. Open a page from a domain you have access to in GSC, then click the saved bookmarklet. It will open that URL in GSC for you to analyze.
+## Project principles
+
+- **Practical:** solve recurring SEO tasks rather than replicate entire SEO platforms.
+- **Accessible:** free tools that work directly in a modern browser.
+- **Local-first:** the regex generator does not store or transmit inputs or outputs. The personal website's optional analytics are governed by its [privacy policy](https://dan-mekinec.com/privacy/).
+- **Open source:** inspect the implementation, report issues and propose improvements.
+- **Lightweight:** no runtime framework or third-party API required for the current tools.
+
+## Development
+
+This repository is the public source of truth for the reusable tool scripts. The production tools on [dan-mekinec.com/tools/](https://dan-mekinec.com/tools/) use reviewed, version-pinned copies, so changes here do not automatically change the live website.
+
+Open `index.html` from a local checkout to test the standalone interface. With Node.js installed, run the regression tests from the repository root:
+
+```bash
+node tests/regex-generator.test.js
+```
+
+No package installation is required. Before submitting changes, test the matching modes, case sensitivity, exclusion, clipboard behavior and mobile layout. GitHub Pages hosting is not required.
+
+## Feedback and contributions
+
+[Open an issue](https://github.com/danmekinec/seo-tools/issues) to report a bug, suggest a new SEO tool or propose an improvement. Pull requests are welcome.
+
+## License
+
+[MIT](./LICENSE).
