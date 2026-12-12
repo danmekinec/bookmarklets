@@ -20,7 +20,7 @@ Convert keyword or URL lists into regular expressions for Google Search Console'
 - Automatically escape special characters and remove duplicates.
 - Preview sample matches and copy the generated RE2 expression.
 
-For non-branded analysis, use the generated brand expression with GSC's **Doesn't match regex** operator. The sample preview uses JavaScript rather than RE2, so verify matches in Search Console, particularly for Unicode case folding. A length warning appears above the commonly reported 4,096-character limit; the counter measures UTF-16 code units.
+For non-branded analysis, use the generated brand expression with GSC's **Doesn't match regex** operator. The sample preview uses JavaScript rather than RE2, so verify matches in Search Console, particularly for Unicode case folding. The tool refuses to copy expressions above a conservative 4,096 UTF-16-code-unit limit. Input and preview workloads are bounded; invalid control characters are rejected and invisible formatting is flagged.
 
 Reference: [Google Search Console Performance report documentation](https://support.google.com/webmasters/answer/17011165).
 
@@ -50,6 +50,7 @@ Open `index.html` from a local checkout to test the standalone interface. With N
 
 ```bash
 node tests/regex-generator.test.js
+node tests/regex-security.test.js
 ```
 
 No package installation is required. Before submitting changes, test the matching modes, case sensitivity, exclusion, clipboard behavior and mobile layout. GitHub Pages hosting is not required.
@@ -57,6 +58,10 @@ No package installation is required. Before submitting changes, test the matchin
 ## Feedback and contributions
 
 [Open an issue](https://github.com/danmekinec/seo-tools/issues) to report a bug, suggest a new SEO tool or propose an improvement. Pull requests are welcome.
+
+## Security
+
+See [SECURITY.md](./SECURITY.md) for the toolkit's security baseline, limitations and private vulnerability reporting guidance.
 
 ## License
 
