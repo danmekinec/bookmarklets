@@ -19,7 +19,7 @@
 <p>Turn literal keywords or URLs into an RE2-compatible filter. No account or API key needed. Your inputs stay in this page; no analytics or network requests are made by the tool.</p>
 <label for="terms">Keywords or URLs (one per line)</label>
 <textarea id="terms" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="example brand&#10;examplebrand&#10;example.com" spellcheck="false"></textarea>
-<small>Blank lines and duplicates are removed; surrounding whitespace is trimmed. Special regex characters are escaped. Input limit: 32,768 characters; generated filter limit: 4,096.</small>
+<small>Blank lines and duplicates are removed; surrounding whitespace is trimmed. Special regex characters are escaped. No Unicode normalization is applied. Input limit: 32,768 characters; generated filter limit: 4,096.</small>
 <label for="mode">Match type</label>
 <select id="mode"><option value="contains">Contains</option><option value="exact">Exact match</option><option value="prefix">Starts with</option><option value="suffix">Ends with</option></select>
 <label><input id="case" type="checkbox">Case-sensitive matching</label>
@@ -31,11 +31,11 @@
 <p>In GSC: Performance → Add filter → Queries or Pages → Custom (regex) → <strong id="operator">Matches regex</strong>. Paste the expression and apply.</p>
 <label for="samples">Test sample queries or URLs (optional)</label>
 <textarea id="samples" rows="5" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="example brand pricing&#10;unrelated query"></textarea>
-<p class="muted">Preview is bounded to 50,000 sample characters, 2,000 rows and a conservative work budget. It uses JavaScript's Unicode regex engine, not RE2. Case folding can differ; verify results in GSC.</p>
+<p class="muted">Preview matches non-blank sample rows literally (without trimming or Unicode normalization) and is bounded to 50,000 sample characters, 2,000 rows and a heuristic work budget. Invisible formatting characters are flagged in both inputs. Preview uses JavaScript's Unicode regex engine, not RE2. Case folding can differ; verify results in GSC.</p>
 <p id="summary" aria-live="polite"></p><ul id="results"></ul>
 <small><a href="https://support.google.com/webmasters/answer/17011165">Google Search Console regex documentation</a></small>
 </section>
-<section><h2>GSC Current Page bookmarklet</h2><p>Open the current page in Search Console's Performance report.</p><p><a href="https://github.com/danmekinec/seo-tools#google-search-console--current-page">Installation instructions and source code</a></p></section>
+<section><h2>GSC Current Page bookmarklet</h2><p>Open the current page in Search Console's Performance report. Clicking the bookmarklet sends the current page's hostname and full URL (including query and fragment) to Google Search Console.</p><p><a href="https://github.com/danmekinec/seo-tools#gsc-current-page">Installation instructions and source code</a></p></section>
 </main>
 <footer><a href="https://github.com/danmekinec/seo-tools">Source on GitHub</a> · MIT license</footer>
 </body></html>

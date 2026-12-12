@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 let timer;
 let revision = 0;
+let copyAttempt = 0;
 function reset() {
   $("output").value = "";
   $("copy").disabled = true;
@@ -11,6 +12,7 @@ function reset() {
 function render() {
   reset();
   const mode = $("mode").value, sensitive = $("case").checked, exclude = $("exclude").checked;
+  const sampleValue = $("samples").value;
   $("operator").textContent = exclude ? "Doesn't match regex" : "Matches regex";
   let result;
   try {
@@ -27,13 +29,23 @@ function render() {
   $("limit").textContent = result.warning;
   $("output").value = result.pattern;
   $("copy").disabled = !result.pattern;
-  if (!result.pattern) return;
+  if (!result.pattern) {
+    if (sampleValue && sampleValue.length <= LIMITS.sampleChars) {
+      const sampleWarning = getInvisibleWarning(sampleValue, "Sample list");
+      if (sampleWarning) $("limit").textContent = sampleWarning;
+    }
+    return;
+  }
   let rows;
   try {
-    rows = previewMatches(result, $("samples").value, sensitive);
+    rows = previewMatches(result, sampleValue, sensitive);
   } catch (error) {
     $("summary").textContent = error instanceof Error ? error.message : "Unable to preview matches.";
     return;
+  }
+  const sampleWarning = sampleValue ? getInvisibleWarning(sampleValue, "Sample list") : "";
+  if (sampleWarning) {
+    $("limit").textContent = [result.warning, sampleWarning].filter(Boolean).join(" ");
   }
   let included = 0;
   for (const row of rows) {
@@ -56,12 +68,16 @@ for (const id of ["terms","mode","case","exclude","samples"]) $(id).addEventList
 $("copy").addEventListener("click", async () => {
   const value = $("output").value;
   if ($("copy").disabled || !value) return;
-  const current = revision;
+  // An already-started OS clipboard write cannot be cancelled; guard both revision and attempt ID.
+  const currentRevision = revision;
+  const currentAttempt = ++copyAttempt;
   try {
     await navigator.clipboard.writeText(value);
-    if (revision === current) $("status").textContent = "Copied.";
+    if (revision === currentRevision && copyAttempt === currentAttempt) {
+      $("status").textContent = "Copied.";
+    }
   } catch {
-    if (revision !== current) return;
+    if (revision !== currentRevision || copyAttempt !== currentAttempt) return;
     $("output").focus(); $("output").select();
     $("status").textContent = "Use Ctrl+C or your device's copy command.";
   }

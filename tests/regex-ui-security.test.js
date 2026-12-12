@@ -21,7 +21,7 @@ async function testUi(runScripts){
   const copied=[];let fail=false, pending=null;
   const context={
     document:{getElementById:id=>nodes[id],createElement:tag=>({tag,textContent:"",set innerHTML(value){throw new Error("Unsafe HTML sink used");}})},
-    navigator:{clipboard:{writeText(value){copied.push(value);if(fail)return Promise.reject(new Error("Clipboard unavailable"));if(pending)return pending.promise;return Promise.resolve();}}},
+    navigator:{clipboard:{writeText(value){copied.push(value);if(pending)return typeof pending==="function"?pending():pending.promise;if(fail)return Promise.reject(new Error("Clipboard unavailable"));return Promise.resolve();}}},
     setTimeout(fn){const id=++sequence;timers.set(id,fn);return id;},
     clearTimeout(id){timers.delete(id);}
   };
@@ -45,6 +45,49 @@ async function testUi(runScripts){
   nodes.exclude.checked=true;nodes.exclude.handlers.input();flush();eq(nodes.summary.textContent,"0 / 201 included (first 200 shown)");
   fail=true;await nodes.copy.handlers.click();eq(nodes.output.focused,true);eq(nodes.output.selected,true);eq(nodes.status.textContent.includes("Ctrl+C"),true);
   fail=false;let resolve;pending={promise:new Promise(r=>resolve=r)};const click=nodes.copy.handlers.click();input("terms","b");resolve();await click;eq(nodes.status.textContent,"");flush();eq(nodes.output.value,"(?i)(b)");
+  pending=null;
+
+  // L1 UI regressions: sample invisible warnings, combined warnings, emoji preservation, XSS safety.
+  nodes.exclude.checked=false;nodes.mode.value="exact";
+  input("terms","a");input("samples","a\u200bb\na\u2028b\n<script>alert(1)</script>");flush();
+  eq(nodes.limit.textContent.includes("Sample list"),true);
+  eq(nodes.limit.textContent.includes("U+200B"),true);
+  eq(nodes.limit.textContent.includes("U+2028"),true);
+  eq(nodes.results.children[2].textContent,"Excluded: <script>alert(1)</script>");
+  input("terms","a\u034fb");input("samples","a\u2061b");flush();
+  eq(nodes.limit.textContent.includes("Keyword list"),true);
+  eq(nodes.limit.textContent.includes("Sample list"),true);
+  input("terms","");input("samples","a\u180eb");flush();
+  eq(nodes.limit.textContent.includes("U+180E"),true);
+  input("terms","👩‍💻");input("samples","👩‍💻");flush();
+  eq(nodes.limit.textContent,"");
+  eq(nodes.summary.textContent,"1 / 1 included");
+
+  // L2 UI regressions: concurrent same-revision clipboard promises must not overwrite newer status.
+  nodes.output.focused=false;nodes.output.selected=false;
+  const deferreds=[];
+  pending=()=>new Promise((res,rej)=>deferreds.push({res,rej}));
+  const c1=nodes.copy.handlers.click();
+  const c2=nodes.copy.handlers.click();
+  deferreds[1].res();await c2;
+  eq(nodes.status.textContent,"Copied.");
+  deferreds[0].rej(new Error("Stale failure"));await c1;
+  eq(nodes.status.textContent,"Copied.");
+  eq(nodes.output.focused,false);
+  eq(nodes.output.selected,false);
+
+  const deferreds2=[];
+  pending=()=>new Promise((res,rej)=>deferreds2.push({res,rej}));
+  const c3=nodes.copy.handlers.click();
+  const c4=nodes.copy.handlers.click();
+  deferreds2[1].rej(new Error("Newer failure"));await c4;
+  eq(nodes.status.textContent.includes("Ctrl+C"),true);
+  eq(nodes.output.focused,true);
+  eq(nodes.output.selected,true);
+  deferreds2[0].res();await c3;
+  eq(nodes.status.textContent.includes("Ctrl+C"),true);
+
+  pending=null;
   return assertions;
 }
 testUi(context => runInNewContext(core + "\n" + ui, context)).then(n => console.log(n + " simulated UI assertions passed")).catch(error => { console.error(error); process.exitCode = 1; });
