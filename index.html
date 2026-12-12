@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEO Browser Tools — GSC Regex Generator</title>
+<meta name="description" content="Generate Google Search Console regex filters from keyword or URL lists, locally in your browser.">
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:auto;padding:24px;color:#182230;background:#f5f7fa}h1{font-size:clamp(26px,5vw,38px);line-height:1.15}h2{margin-top:0}section{background:white;border:1px solid #d5dce5;border-radius:12px;padding:24px;margin:20px 0}label{display:block;font-weight:600;margin:12px 0 5px}textarea,select,button{font:inherit}textarea,select{width:100%;border:1px solid #7e8b99;border-radius:6px;padding:10px}textarea{resize:vertical;font-family:ui-monospace,monospace;font-size:14px}button{border:0;border-radius:6px;padding:10px 18px;background:#1d4ed8;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}a{color:#1745b4}small,.muted{color:#4b5563}#limit{color:#9a3412}#results{overflow-wrap:anywhere;max-height:300px;overflow:auto;padding-left:24px}#output{background:#f8fafc}footer{margin:24px 0}input[type=checkbox]{margin-right:8px}
+</style>
+<script defer src="regex-generator.js"></script>
+<script defer src="regex-ui.js"></script>
+</head>
+<body>
+<header><h1>SEO Browser Tools</h1><p>Small, dependency-free tools for everyday SEO work.</p></header>
+<main>
+<section>
+<h2>Google Search Console regex generator</h2>
+<p>Turn literal keywords or URLs into an RE2-compatible filter. No account or API key needed. Your inputs stay in this page; no analytics or network requests are made by the tool.</p>
+<label for="terms">Keywords or URLs (one per line)</label>
+<textarea id="terms" rows="6" placeholder="example brand&#10;examplebrand&#10;example.com" spellcheck="false"></textarea>
+<small>Blank lines and duplicates are removed; surrounding whitespace is trimmed. Special regex characters are escaped.</small>
+<label for="mode">Match type</label>
+<select id="mode"><option value="contains">Contains</option><option value="exact">Exact match</option><option value="prefix">Starts with</option><option value="suffix">Ends with</option></select>
+<label><input id="case" type="checkbox">Case-sensitive matching</label>
+<label><input id="exclude" type="checkbox">Exclude matching terms (e.g. non-branded queries)</label>
+<label for="output">Generated regex</label>
+<textarea id="output" rows="3" readonly spellcheck="false"></textarea>
+<p id="count" class="muted" aria-live="polite"></p><p id="limit" role="status"></p>
+<button id="copy" type="button" disabled>Copy regex</button> <span id="status" role="status"></span>
+<p>In GSC: Performance → Add filter → Queries or Pages → Custom (regex) → <strong id="operator">Matches regex</strong>. Paste the expression and apply.</p>
+<label for="samples">Test sample queries or URLs (optional)</label>
+<textarea id="samples" rows="5" spellcheck="false" placeholder="example brand pricing&#10;unrelated query"></textarea>
+<p class="muted">Preview uses JavaScript's Unicode regex engine, not RE2. Case folding can differ; verify results in GSC.</p>
+<p id="summary" aria-live="polite"></p><ul id="results"></ul>
+<small><a href="https://support.google.com/webmasters/answer/17011165">Google Search Console regex documentation</a></small>
+</section>
+<section><h2>GSC Current Page bookmarklet</h2><p>Open the current page in Search Console's Performance report.</p><p><a href="https://github.com/danmekinec/bookmarklets#google-search-console--current-page">Installation instructions and source code</a></p></section>
+</main>
+<footer><a href="https://github.com/danmekinec/bookmarklets">Source on GitHub</a> · MIT license</footer>
+</body></html>
