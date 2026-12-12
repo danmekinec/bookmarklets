@@ -51,6 +51,7 @@ Open `index.html` from a local checkout to test the standalone interface. With N
 ```bash
 node tests/regex-generator.test.js
 node tests/regex-security.test.js
+node tests/regex-ui-security.test.js
 ```
 
 No package installation is required. Before submitting changes, test the matching modes, case sensitivity, exclusion, clipboard behavior and mobile layout. GitHub Pages hosting is not required.
