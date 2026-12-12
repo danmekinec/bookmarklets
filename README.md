@@ -1,10 +1,16 @@
 # SEO Browser Tools
 
-Small browser bookmarklets and standalone tools for SEO and web workflows. No external runtime dependencies.
+Small, open-source browser bookmarklets and standalone tools for SEO and web workflows. No external runtime dependencies.
+
+**[Browse free SEO tools at dan-mekinec.com](https://dan-mekinec.com/tools/)**
+
+This repository is the public source code and testing ground for the tools published on Dan Mekinec's personal website. The website integrates reviewed, version-pinned copies of the tool scripts.
 
 ## Google Search Console — Regex generator
 
-Open `index.html` in a browser from a local checkout, or use the site once GitHub Pages is enabled. Paste one keyword or URL per line, choose contains/exact/prefix/suffix matching, and copy the generated expression into GSC's Custom (regex) filter.
+**[Use the Google Search Console regex generator](https://dan-mekinec.com/tools/gsc-regex-generator/)**
+
+Paste one keyword or URL per line, choose contains/exact/prefix/suffix matching, and copy the generated expression into GSC's Custom (regex) filter.
 
 - Literal input is escaped, trimmed and deduplicated.
 - Case-insensitive and case-sensitive RE2 patterns are supported.
@@ -17,7 +23,7 @@ Reference: [Google Search Console advanced filtering](https://support.google.com
 
 ### Development
 
-Run `node tests/regex-generator.test.js` from the repository root. No package installation is required. For manual QA, open `index.html`, test each match mode, case sensitivity, exclusion, clipboard and mobile layout. GitHub Pages can serve the root of `main` once the repository owner enables it.
+Run `node tests/regex-generator.test.js` from the repository root. No package installation is required. For manual QA, open `index.html` from a local checkout and test each match mode, case sensitivity, exclusion, clipboard and mobile layout. The standalone HTML page is retained for local development; GitHub Pages hosting is not required. Website releases are managed separately through the personal website's version-pinned integration.
 
 
 ## Google Search Console — Current page
