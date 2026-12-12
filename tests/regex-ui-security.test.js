@@ -6,7 +6,7 @@ const ui = readFileSync(join(__dirname, "../regex-ui.js"), "utf8");
 async function testUi(runScripts){
   let assertions=0;
   function eq(a,b){if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(JSON.stringify({actual:a,expected:b}));assertions++;}
-  const nodes=Object.fromEntries(["terms","mode","case","exclude","samples","output","copy","status","count","limit","summary","results","operator"].map(id=>[id,{
+  const nodes=Object.fromEntries(["terms","mode","case","exclude","samples","output","copy","status","count","limit","summary","results","operator","platform","platform-guide"].map(id=>[id,{
     value:"",checked:false,disabled:false,textContent:"",children:[],handlers:{},focused:false,selected:false,
     get childElementCount(){return this.children.length;},
     replaceChildren(){this.children=[];this.textContent="";},
@@ -17,6 +17,7 @@ async function testUi(runScripts){
     set innerHTML(value){throw new Error("Unsafe HTML sink used");}
   }]));
   nodes.mode.value="contains";
+  nodes.platform.value="gsc";
   const timers=new Map();let sequence=0;
   const copied=[];let fail=false, pending=null;
   const context={
@@ -88,6 +89,19 @@ async function testUi(runScripts){
   eq(nodes.status.textContent.includes("Ctrl+C"),true);
 
   pending=null;
+  nodes.platform.value="ga4-full";nodes.platform.handlers.change();flush();
+  eq(nodes.case.checked,true);
+  input("terms","/blog/");input("mode","prefix");input("samples","/blog/post\n/BLOG/post\n/other");flush();
+  eq(nodes.output.value,"(?-i)^(/blog/)[\\s\\S]*$");
+  eq(nodes.summary.textContent,"1 / 3 included");
+  eq(nodes["platform-guide"].textContent.includes("GA4 reporting"),true);
+  nodes.platform.value="ga4-partial";nodes.platform.handlers.change();flush();
+  eq(nodes.output.value,"(?-i)^(/blog/)");
+  nodes.platform.value="gsc";nodes.platform.handlers.change();flush();
+  eq(nodes.case.checked,false);eq(nodes.output.value,"(?i)^(/blog/)");
+  nodes.platform.value="ga4-full";nodes.platform.handlers.change();flush();
+  input("mode","contains");input("terms","x".repeat(4080));flush();
+  eq(nodes.copy.disabled,true);eq(nodes.output.value,"");
   return assertions;
 }
 testUi(context => runInNewContext(core + "\n" + ui, context)).then(n => console.log(n + " simulated UI assertions passed")).catch(error => { console.error(error); process.exitCode = 1; });

@@ -113,6 +113,23 @@ function previewMatches(result, sampleInput, caseSensitive = false) {
   return values.map((value) => ({ value, match: regex.test(value) }));
 }
 
+// Reporting filters only; preview continues to use the validated literal descriptor.
+function buildPlatformPattern(input, mode, caseSensitive, platform = "gsc") {
+  if (!["gsc", "ga4-full", "ga4-partial"].includes(platform)) throw new Error("Unknown target platform.");
+  const result = buildPattern(input, mode, caseSensitive);
+  if (!result.pattern) return Object.freeze({ result, pattern: "" });
+  if (platform === "gsc" || platform === "ga4-partial") {
+    return Object.freeze({ result, pattern: result.pattern });
+  }
+  const group = compileLiteralBody(result.terms, "contains");
+  // Fixed wildcards are output only, not evaluated by the preview engine.
+  // [\s\S] matches any character, including line/paragraph separators.
+  const before = mode === "contains" || mode === "suffix" ? "[\\s\\S]*" : "";
+  const after = mode === "contains" || mode === "prefix" ? "[\\s\\S]*" : "";
+  const pattern = (caseSensitive ? "(?-i)" : "(?i)") + "^" + before + group + after + "$";
+  return Object.freeze({ result, pattern });
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { LIMITS, buildPattern, previewMatches, getInvisibleWarning };
+  module.exports = { LIMITS, buildPattern, previewMatches, getInvisibleWarning, buildPlatformPattern };
 }

@@ -32,6 +32,12 @@ For non-branded analysis, use the generated brand expression with GSC's **Doesn'
 
 Reference: [Google Search Console Performance report documentation](https://support.google.com/webmasters/answer/17011165).
 
+### Google Analytics 4 regex filters (standalone preview)
+
+The standalone interface in `index.html` now supports GA4 reporting filters, with explicit full-match and partial-match operator profiles. GA4 defaults to case-sensitive full matching; select the partial profile only if your report offers a partial-regex operator. Use literal dimension values such as page paths, event names, campaign names or traffic sources. The copyable output adds fixed wildcard wrappers for GA4 full-match contains/prefix/suffix modes; the local preview continues to use the bounded literal-only matcher. Exclusion is an operator choice, not a negative lookahead. The application limit is not an official GA4 interface limit. Do not paste these patterns into browser-side event creation or modification rules.
+
+References: [Google Analytics regex](https://support.google.com/analytics/answer/1034324), [GA4 Data API filter types](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/FilterExpression). The dedicated personal-site page is planned, not deployed.
+
 ## SEO bookmarklets
 
 ### GSC Current Page

@@ -13,23 +13,29 @@ function render() {
   reset();
   const mode = $("mode").value, sensitive = $("case").checked, exclude = $("exclude").checked;
   const sampleValue = $("samples").value;
-  $("operator").textContent = exclude ? "Doesn't match regex" : "Matches regex";
-  let result;
+  const platform = $("platform")?.value || "gsc";
+  $("operator").textContent = platform === "gsc"
+    ? (exclude ? "Doesn't match regex" : "Matches regex")
+    : (exclude ? "Exclude matching values (if available)" : "Include matching values") + (platform === "ga4-full" ? " · full regex" : " · partial regex");
+  if ($("platform-guide")) $("platform-guide").textContent = platform === "gsc"
+    ? "In GSC: Performance → Add filter → Queries or Pages → Custom (regex)."
+    : "In GA4 reporting or Explorations: select the dimension and the corresponding full or partial regex operator, where available. Do not use this output in browser-side event creation or modification rules.";
+  let result, pattern;
   try {
-    result = buildPattern($("terms").value, mode, sensitive);
+    ({ result, pattern } = buildPlatformPattern($("terms").value, mode, sensitive, platform));
   } catch (error) {
     $("limit").textContent = error instanceof Error ? error.message : "Unable to generate a filter.";
     return;
   }
-  $("count").textContent = result.terms.length + " unique terms · " + result.pattern.length + " UTF-16 code units";
-  if (result.pattern.length > LIMITS.patternChars) {
+  $("count").textContent = result.terms.length + " unique terms · " + pattern.length + " UTF-16 code units";
+  if (pattern.length > LIMITS.patternChars) {
     $("limit").textContent = "Expression exceeds the conservative 4,096-character tool limit. Reduce the list before copying.";
     return;
   }
   $("limit").textContent = result.warning;
-  $("output").value = result.pattern;
-  $("copy").disabled = !result.pattern;
-  if (!result.pattern) {
+  $("output").value = pattern;
+  $("copy").disabled = !pattern;
+  if (!pattern) {
     if (sampleValue && sampleValue.length <= LIMITS.sampleChars) {
       const sampleWarning = getInvisibleWarning(sampleValue, "Sample list");
       if (sampleWarning) $("limit").textContent = sampleWarning;
@@ -65,6 +71,10 @@ function refresh() {
   timer = setTimeout(render, 150);
 }
 for (const id of ["terms","mode","case","exclude","samples"]) $(id).addEventListener("input", refresh);
+$("platform")?.addEventListener("change", () => {
+  $("case").checked = $("platform").value !== "gsc";
+  refresh();
+});
 $("copy").addEventListener("click", async () => {
   const value = $("output").value;
   if ($("copy").disabled || !value) return;
