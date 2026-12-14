@@ -33,12 +33,38 @@ function getInvisibleWarning(input, label = "Input") {
   return `${label} contains tabs, line separators, or invisible formatting characters (${shown}). Check that they are intentional.`;
 }
 
-function compileLiteralBody(terms, mode) {
-  if (!terms.length) return "";
-  const escaped = terms.map((s) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"));
-  const prefix = mode === "exact" || mode === "prefix" ? "^" : "";
-  const suffix = mode === "exact" || mode === "suffix" ? "$" : "";
-  return prefix + "(" + escaped.join("|") + ")" + suffix;
+const REGEX_META = /[\\^$.*+?()[\]{}|]/g;
+const FULL_WILDCARD = "[\\s\\S]*";
+
+function layout(mode, sensitive, full = false) {
+  return {
+    flag: sensitive ? "(?-i)" : "(?i)",
+    prefix: full ? "^" + (mode === "contains" || mode === "suffix" ? FULL_WILDCARD : "")
+      : (mode === "exact" || mode === "prefix" ? "^" : ""),
+    suffix: full ? (mode === "contains" || mode === "prefix" ? FULL_WILDCARD : "") + "$"
+      : (mode === "exact" || mode === "suffix" ? "$" : "")
+  };
+}
+
+function groupLength(terms) {
+  // UTF-16 length: parentheses, separators, literal code units and escape prefixes.
+  let length = 2 + terms.length - 1;
+  for (const term of terms) {
+    length += term.length;
+    for (const unused of term.matchAll(REGEX_META)) length++;
+    if (length > LIMITS.patternChars) throw new Error("Expression exceeds the conservative 4,096 UTF-16 code unit tool limit. Reduce the list.");
+  }
+  return length;
+}
+
+function checkOutputLength(length, shape) {
+  if (length + shape.flag.length + shape.prefix.length + shape.suffix.length > LIMITS.patternChars) {
+    throw new Error("Expression exceeds the conservative 4,096 UTF-16 code unit tool limit. Reduce the list.");
+  }
+}
+
+function compileGroup(terms) {
+  return "(" + terms.map(s => s.replace(REGEX_META, "\\$&")).join("|") + ")";
 }
 
 function validatePatternDescriptor(result) {
@@ -68,7 +94,12 @@ function validatePatternDescriptor(result) {
       throw new Error("Preview skipped: invalid pattern descriptor.");
     }
   }
-  const expectedBody = compileLiteralBody(result.terms, result.mode);
+  if (result.pattern.length > LIMITS.patternChars || result.body.length > LIMITS.patternChars) {
+    throw new Error("Preview skipped: expression exceeds the preview limit.");
+  }
+  const shape = layout(result.mode, result.pattern.startsWith("(?-i)"));
+  checkOutputLength(groupLength(result.terms), shape);
+  const expectedBody = shape.prefix + compileGroup(result.terms) + shape.suffix;
   if (
     result.body !== expectedBody ||
     (result.pattern !== "(?i)" + expectedBody && result.pattern !== "(?-i)" + expectedBody)
@@ -79,24 +110,16 @@ function validatePatternDescriptor(result) {
 }
 
 function buildPattern(input, mode = "contains", caseSensitive = false) {
-  validateText(input, LIMITS.termChars, "Keyword list");
-  if (!VALID_MODES.includes(mode)) throw new Error("Unknown match mode.");
-  // No Unicode normalization is performed; split strictly on CR/LF and trim each term literally.
-  const terms = [...new Set(input.split(/\r\n|\n|\r/).map((s) => s.trim()).filter(Boolean))];
-  const body = compileLiteralBody(terms, mode);
-  const pattern = body ? (caseSensitive ? "(?-i)" : "(?i)") + body : "";
-  return Object.freeze({
-    terms: Object.freeze(terms),
-    mode,
-    body,
-    pattern,
-    warning: getInvisibleWarning(input, "Keyword list")
-  });
+  return buildPlatformPattern(input, mode, caseSensitive, "gsc").result;
 }
 
-function previewMatches(result, sampleInput, caseSensitive = false) {
+function previewMatches(result, sampleInput, caseSensitive) {
   const expectedBody = validatePatternDescriptor(result);
   if (expectedBody === null) return [];
+  const descriptorSensitive = result.pattern.startsWith("(?-i)");
+  if (caseSensitive !== undefined && caseSensitive !== descriptorSensitive) {
+    throw new Error("Preview skipped: case sensitivity disagrees with pattern descriptor.");
+  }
   validateText(sampleInput, LIMITS.sampleChars, "Sample list");
   if (result.pattern.length > LIMITS.patternChars) {
     throw new Error("Preview skipped: expression exceeds the preview limit.");
@@ -109,10 +132,40 @@ function previewMatches(result, sampleInput, caseSensitive = false) {
     throw new Error("Preview skipped: reduce the number or length of samples or terms.");
   }
   // Compile only the reconstructed literal-only alternation; JS approximation, not RE2.
-  const regex = new RegExp(expectedBody, caseSensitive ? "u" : "iu");
+  const regex = new RegExp(expectedBody, descriptorSensitive ? "u" : "iu");
   return values.map((value) => ({ value, match: regex.test(value) }));
 }
 
+// Reporting filters only; preview continues to use the validated literal descriptor.
+function buildPlatformPattern(input, mode = "contains", caseSensitive, platform = "gsc") {
+  if (!["gsc", "ga4-full", "ga4-partial"].includes(platform)) throw new Error("Unknown target platform.");
+  if (!VALID_MODES.includes(mode)) throw new Error("Unknown match mode.");
+  const sensitive = caseSensitive === undefined ? platform !== "gsc" : caseSensitive;
+  if (typeof sensitive !== "boolean") throw new Error("Case sensitivity must be boolean.");
+  validateText(input, LIMITS.termChars, "Keyword list");
+  // No Unicode normalization: split on CR/LF and trim each term literally.
+  const terms = [...new Set(input.split(/\r\n|\n|\r/).map(s => s.trim()).filter(Boolean))];
+  const literal = layout(mode, sensitive);
+  const target = layout(mode, sensitive, platform === "ga4-full");
+  let body = "", pattern = "", output = "";
+  if (terms.length) {
+    // Preflight both expressions before escaping or materializing either one.
+    const length = groupLength(terms);
+    checkOutputLength(length, literal);
+    checkOutputLength(length, target);
+    const group = compileGroup(terms);
+    body = literal.prefix + group + literal.suffix;
+    pattern = literal.flag + body;
+    // Fixed wildcard wrappers are output only; the preview receives the literal descriptor.
+    output = platform === "ga4-full" ? target.flag + target.prefix + group + target.suffix : pattern;
+  }
+  const result = Object.freeze({
+    terms: Object.freeze(terms), mode, body, pattern,
+    warning: getInvisibleWarning(input, "Keyword list")
+  });
+  return Object.freeze({ result, pattern: output });
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { LIMITS, buildPattern, previewMatches, getInvisibleWarning };
+  module.exports = { LIMITS, buildPattern, previewMatches, getInvisibleWarning, buildPlatformPattern };
 }

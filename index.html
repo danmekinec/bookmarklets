@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEO Browser Tools — GSC Regex Generator</title>
-<meta name="description" content="Generate Google Search Console regex filters from keyword or URL lists, locally in your browser.">
+<title>SEO Browser Tools — GSC and GA4 Regex Generator</title>
+<meta name="description" content="Generate Google Search Console and GA4 reporting regex filters from keyword or URL lists, locally in your browser.">
 <style>
 *{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:auto;padding:24px;color:#182230;background:#f5f7fa}h1{font-size:clamp(26px,5vw,38px);line-height:1.15}h2{margin-top:0}section{background:white;border:1px solid #d5dce5;border-radius:12px;padding:24px;margin:20px 0}label{display:block;font-weight:600;margin:12px 0 5px}textarea,select,button{font:inherit}textarea,select{width:100%;border:1px solid #7e8b99;border-radius:6px;padding:10px}textarea{resize:vertical;font-family:ui-monospace,monospace;font-size:14px}button{border:0;border-radius:6px;padding:10px 18px;background:#1d4ed8;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}a{color:#1745b4}small,.muted{color:#4b5563}#limit{color:#9a3412}#results{overflow-wrap:anywhere;max-height:300px;overflow:auto;padding-left:24px}#output{background:#f8fafc}footer{margin:24px 0}input[type=checkbox]{margin-right:8px}
 </style>
@@ -15,11 +15,14 @@
 <header><h1>SEO Browser Tools</h1><p>Small, dependency-free tools for everyday SEO work.</p></header>
 <main>
 <section>
-<h2>Google Search Console regex generator</h2>
-<p>Turn literal keywords or URLs into an RE2-compatible filter. No account or API key needed. Your inputs stay in this page; no analytics or network requests are made by the tool.</p>
-<label for="terms">Keywords or URLs (one per line)</label>
+<h2>GSC and GA4 regex generator</h2>
+<p>Turn literal keywords, URLs, event names or dimension values into an RE2-compatible reporting filter. No account or API key needed. Your inputs stay in this page; no analytics or network requests are made by the tool.</p>
+<label for="platform">Target reporting filter</label>
+<select id="platform" aria-describedby="platform-help"><option value="gsc">Google Search Console (partial regex)</option><option value="ga4-full">GA4 (full regex)</option><option value="ga4-partial">GA4 (partial regex)</option></select>
+<small id="platform-help">Use GA4 partial regex only where an explicit partial-regex operator is available. Switching platforms resets case sensitivity to the platform default (GSC insensitive; GA4 sensitive). Not for GA4 audiences or browser-side event creation/modification.</small>
+<label for="terms">Keywords, URLs or dimension values (one per line)</label>
 <textarea id="terms" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="example brand&#10;examplebrand&#10;example.com" spellcheck="false"></textarea>
-<small>Blank lines and duplicates are removed; surrounding whitespace is trimmed. Special regex characters are escaped. No Unicode normalization is applied. Input limit: 32,768 characters; generated filter limit: 4,096.</small>
+<small>Blank lines and duplicates are removed; surrounding whitespace is trimmed. Special regex characters are escaped. No Unicode normalization is applied. Input limit: 32,768 UTF-16 code units; generated filter limit: 4,096 UTF-16 code units (including all regex syntax).</small>
 <label for="mode">Match type</label>
 <select id="mode"><option value="contains">Contains</option><option value="exact">Exact match</option><option value="prefix">Starts with</option><option value="suffix">Ends with</option></select>
 <label><input id="case" type="checkbox">Case-sensitive matching</label>
@@ -28,12 +31,12 @@
 <textarea id="output" rows="3" readonly spellcheck="false"></textarea>
 <p id="count" class="muted" aria-live="polite"></p><p id="limit" role="status"></p>
 <button id="copy" type="button" disabled>Copy regex</button> <span id="status" role="status"></span>
-<p>In GSC: Performance → Add filter → Queries or Pages → Custom (regex) → <strong id="operator">Matches regex</strong>. Paste the expression and apply.</p>
+<p><span id="platform-guide">In GSC: Performance → Add filter → Queries or Pages → Custom (regex).</span> <strong id="operator">Matches regex</strong></p><p class="muted">GA4 ordinary report Search is a case-insensitive literal contains filter. Report comparisons document exact/contains operators, not general regex support. Do not paste regex into non-regex controls. For Data API consumers: select FULL_REGEXP or PARTIAL_REGEXP explicitly, set caseSensitive to match your choice, and use notExpression for exclusion. This tool does not call the API.</p><p>Paste into the supported regex operator and apply.</p>
 <label for="samples">Test sample queries or URLs (optional)</label>
 <textarea id="samples" rows="5" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="example brand pricing&#10;unrelated query"></textarea>
-<p class="muted">Preview matches non-blank sample rows literally (without trimming or Unicode normalization) and is bounded to 50,000 sample characters, 2,000 rows and a heuristic work budget. Invisible formatting characters are flagged in both inputs. Preview uses JavaScript's Unicode regex engine, not RE2. Case folding can differ; verify results in GSC.</p>
+<p class="muted">Preview matches non-blank sample rows literally (without trimming or Unicode normalization) and is bounded to 50,000 sample characters, 2,000 rows and a heuristic work budget. Invisible formatting characters are flagged in both inputs. Preview uses JavaScript's Unicode regex engine, not RE2. Case folding can differ; included/excluded sample rows are only a local illustration, not proof that the selected reporting interface supports exclusion or returns those results. Verify in the selected reporting interface. The 4,096-code-unit application limit is not a guarantee of acceptance in GA4; individual interfaces may impose lower limits.</p>
 <p id="summary" aria-live="polite"></p><ul id="results"></ul>
-<small><a href="https://support.google.com/webmasters/answer/17011165">Google Search Console regex documentation</a></small>
+<small><a href="https://support.google.com/webmasters/answer/17011165">Google Search Console regex documentation</a> · <a href="https://support.google.com/analytics/answer/1034324">Google Analytics regex documentation</a> · <a href="https://support.google.com/analytics/answer/9371379">Reports vs Explorations</a> · <a href="https://support.google.com/analytics/answer/9269518">Report comparisons</a> · <a href="https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/FilterExpression">Data API operators</a></small>
 </section>
 <section><h2>GSC Current Page bookmarklet</h2><p>Open the current page in Search Console's Performance report. Clicking the bookmarklet sends the current page's hostname and full URL (including query and fragment) to Google Search Console.</p><p><a href="https://github.com/danmekinec/seo-tools#gsc-current-page">Installation instructions and source code</a></p></section>
 </main>
