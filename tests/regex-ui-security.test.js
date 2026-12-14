@@ -32,6 +32,9 @@ async function testUi(runScripts){
   const input=(id,value)=>{nodes[id].value=value;nodes[id].handlers.input();};
   const flush=()=>{const fns=[...timers.values()];timers.clear();for(const fn of fns)fn();};
   eq(nodes.copy.disabled,true);
+  eq(html.includes('<option value="ga4-partial">GA4 (partial regex)</option>'),true);
+  eq(html.includes('<select id="platform" aria-describedby="platform-help">'),true);
+  eq(html.includes('<small id="platform-help">Use GA4 partial regex only where an explicit partial-regex operator is available.'),true);
   for(const phrase of ["case-insensitive literal contains","comparisons document exact/contains","FULL_REGEXP","PARTIAL_REGEXP","caseSensitive","notExpression","not proof"]) eq(html.includes(phrase),true);
   for(const phrase of ["live GA4 Explorations/reporting filters","inverse exclusion operators","case-sensitivity settings","expression length acceptance","Audience conditions"]) eq(policy.includes(phrase),true);
   input("terms","<img src=x onerror=alert(1)>");input("samples","<img src=x onerror=alert(1)>\nother");flush();

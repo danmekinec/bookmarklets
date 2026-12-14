@@ -18,8 +18,8 @@
 <h2>GSC and GA4 regex generator</h2>
 <p>Turn literal keywords, URLs, event names or dimension values into an RE2-compatible reporting filter. No account or API key needed. Your inputs stay in this page; no analytics or network requests are made by the tool.</p>
 <label for="platform">Target reporting filter</label>
-<select id="platform"><option value="gsc">Google Search Console (partial regex)</option><option value="ga4-full">GA4 (full regex)</option><option value="ga4-partial">GA4 (partial regex, where available)</option></select>
-<small>Switching platforms resets case sensitivity to the platform default (GSC insensitive; GA4 sensitive). Not for GA4 audiences or browser-side event creation/modification.</small>
+<select id="platform" aria-describedby="platform-help"><option value="gsc">Google Search Console (partial regex)</option><option value="ga4-full">GA4 (full regex)</option><option value="ga4-partial">GA4 (partial regex)</option></select>
+<small id="platform-help">Use GA4 partial regex only where an explicit partial-regex operator is available. Switching platforms resets case sensitivity to the platform default (GSC insensitive; GA4 sensitive). Not for GA4 audiences or browser-side event creation/modification.</small>
 <label for="terms">Keywords, URLs or dimension values (one per line)</label>
 <textarea id="terms" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="example brand&#10;examplebrand&#10;example.com" spellcheck="false"></textarea>
 <small>Blank lines and duplicates are removed; surrounding whitespace is trimmed. Special regex characters are escaped. No Unicode normalization is applied. Input limit: 32,768 UTF-16 code units; generated filter limit: 4,096 UTF-16 code units (including all regex syntax).</small>
